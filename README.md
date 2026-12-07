@@ -21,7 +21,7 @@
 ### 文件说明
 
 - `.github/workflows/build.yml`：GitHub Actions 工作流（仅手动触发）
-- `n60-pro.config`：编译配置（目标机型 + 软件包清单，89 个包，SHA256 前 16 位 `a2869465020c4eed`）
+- `n60-pro.config`：编译配置（目标机型 + 软件包清单，92 个包，SHA256 前 16 位 `eb109fa77887b769`）
 - `diy-part1.sh`：第三方源（passwall2、passwall_packages）+ AdGuardHome LuCI clone
 - `diy-part2.sh`：编译后处理（Rust 编译修复；NAS 菜单分项移动（有哪项移哪项，p910nd 移到服务）；mtwifi 生成默认禁用无线）
 - `files/etc/uci-defaults/99-n60pro-defaults`：首次启动设置（LAN 10.1、关无线、Argon、中文、时区）
@@ -37,7 +37,8 @@
 | 限速 | eqos-mtk |
 | 流量统计 | nlbwmon、vnstat2、statistics |
 | 上网管控 | banip |
-| IPTV | igmpproxy + udpxy |
+| IPTV | igmpproxy + udpxy（组播代理 + 单播转发，中国大陆 IPTV 用；VLAN/接口刷后按运营商配） |
+| IPv6 | odhcp6c（WAN6 DHCPv6 拿前缀委派）+ odhcpd-ipv6only（LAN RA + DHCPv6 分 /64）+ luci-proto-ipv6；防火墙默认拦入站 |
 | 端口转发 | UPnP（miniupnpd） |
 | 唤醒 | WoL |
 | 硬件加速 | TurboACC-MTK + HNAT + WARP、BBR |
@@ -63,6 +64,9 @@
 - QoS 只留 eqos-mtk（SQM 启用前须关 HNAT，等于放弃硬件加速）。
 - 中国大陆：chinadns-ng 做国内外 DNS 分流（国内走国内 DNS、国外走代理 DNS），NTP 用国内服务器，时区 Asia/Shanghai；IPTV 组播用 igmpproxy + udpxy；PassWall2 国内直连、国外走代理（分流规则在 LuCI 里配）。AdGuardHome 上游建议刷后改国内 DNS（阿里 223.5.5.5 / 腾讯 119.29.29.29），国外再走 DoH。
 - 安全隐私：防火墙默认 WAN→LAN 拦截，不对外开 LuCI/SSH；UPnP 已编入但默认不启用，用时在 LuCI 里手动开；AdGuardHome 拦截广告与追踪，banip 封禁恶意 IP；不做文件共享，攻击面随 NAS 删除而缩小。
+- IPv6：IPv4 是 CGNAT（无公网），IPv6 是 Native 公网；WAN6 用 DHCPv6 拿前缀委派，LAN 用 RA + DHCPv6 分 /64，防火墙默认拦 IPv6 入站；三项 IPv6 包已在配置里显式 pin 住（#7 清单已在位，防依赖变化被丢）。
+- 内网 NAS（飞牛，独立设备，与路由器 USB 存储无关）：路由器侧不做 NAS 文件共享，但给 NAS 做针对性优化——arpbind 给 NAS 固定 IP；PassWall2 里 NAS 走分流（默认）：国内直连、国外（如 Google）走代理；不给 NAS 做任何端口转发，外网访问只走 WireGuard + DDNS；WoL 可远程唤醒 NAS；nlbwmon 看 NAS 流量。注意：只有 NAS 某项国内服务被代理干扰时，才把 NAS IP 加直连名单——加了后该 IP 全部流量都不走代理，Google 等国外站会打不开。NAS 固定 IP 与分流规则刷后在 LuCI 里配（NAS 内网 IP 由用户定）。
+- IPTV：igmpproxy + udpxy 已编入；刷后按运营商配 VLAN/接口（电信/联通/移动的 IPTV VLAN 各地不同，须按光猫与当地口径配），再设 igmpproxy 上行/下行与 udpxy 端口。
 
 ## 三、使用方法
 
@@ -80,6 +84,9 @@
 4. AdGuardHome 只启用一个 init 脚本。
 5. PassWall2 自动切换在 LuCI 里配：负载均衡组（leastPing，设为默认节点）或给主节点挂备用节点开自动切换。
 6. 测 HNAT 是否绕过 PassWall2 与 AdGuardHome。
+7. IPv6：WAN6 拿到前缀委派，LAN 设备拿到 /64 地址，测 ping6 与 test-ipv6.com；NAS 拿到固定 IPv6（如配 DHCPv6 固定分配）。
+8. 内网 NAS：arpbind 给 NAS 固定 IP，PassWall2 直连名单加 NAS IP，WireGuard 连上后能访问 NAS，不做端口转发。
+9. IPTV：按运营商配好 VLAN/接口后，机顶盒能看直播，udpxy 单播转发正常。
 
 ### 注意事项
 
@@ -101,4 +108,4 @@
 | 2026-11-19 02:11 | 标准版 #7 | 编成（94 包，文件浏览器已删；.bin 48,046,893 字节，SHA256 `1fdfe433…`） |
 | 2026-11-19 08:09 | 标准版 #7（未重编） | README 口径调整：删“未包含”与“当前构建”两节，历史记录只留修订记录；README 只说明当前版本 |
 | 2026-11-20 10:40 | 标准版 #7（未重编） | README 修正：上网管控删 accesscontrol，只留 banip（#7 manifest 414 行核对无此包） |
-| 2026-12-07 | 标准版 #8（未编） | LAN 改 10.1（推翻 11-18 留 6.1）；删 accesscontrol 死行（93 包）；定位改家庭网络中枢、不做 NAS：删 hd-idle/diskman 共 4 行，p910nd 用户定保留加回（89 包，SHA256 `a2869465…`），diy-part2 NAS 移动改分项判断（有哪项移哪项）；USB 外置只做 /overlay 扩容；中国大陆优化（chinadns-ng 分流、国内 NTP、IPTV）与安全隐私（防火墙默认拦截、UPnP 默认关）写入说明，待触发编译 |
+| 2026-12-07 | 标准版 #8（未编） | LAN 改 10.1（推翻 11-18 留 6.1）；删 accesscontrol 死行（93 包）；定位改家庭网络中枢、不做 NAS：删 hd-idle/diskman 共 4 行，p910nd 用户定保留加回（89 包，SHA256 `a2869465…`），diy-part2 NAS 移动改分项判断（有哪项移哪项）；USB 外置只做 /overlay 扩容；中国大陆优化（chinadns-ng 分流、国内 NTP、IPTV）与安全隐私（防火墙默认拦截、UPnP 默认关）写入说明；IPv6 三项显式 pin 住 + 99 脚本加 IPv6 设置（92 包，SHA256 `eb109fa7…`），内网 NAS 针对性优化与 IPTV 说明写入，本地未推，待用户定稿后一次性推 |
