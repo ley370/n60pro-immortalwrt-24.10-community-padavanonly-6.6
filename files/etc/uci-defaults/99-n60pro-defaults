@@ -7,13 +7,13 @@
 # kept and re-run on every boot, overwriting manual changes). The script
 # always ends with `exit 0`.
 
-# 2026-11-18: default LAN 192.168.6.1/24 (DECIDED 2026-11-17 23:21 user: LAN keep 6.1;
-# B #4 running firmware is already 6.1, its 10.1 line did not take effect.
+# 2026-12-07: default LAN 192.168.10.1/24 (DECIDED 2026-12-07 user: IP改10.1;
+# overrides 2026-11-18 keep-6.1 decision. AP (Xiaomi BE6500) fixed 192.168.10.2 -- not set here.
 # DHCP range/lease stay at defaults (start 100, limit 150), so clients get
-# 192.168.6.100-249 with gateway 192.168.6.1. AP (Xiaomi BE6500) fixed 192.168.6.2 -- not set here.
+# 192.168.10.100-249 with gateway 192.168.10.1.
 # This only applies on first boot of a fresh flash (script deletes itself);
-# it does not change the LAN of an already-running router.
-uci -q set network.lan.ipaddr='192.168.6.1'
+# it does not change the LAN of an already-running router. Flash with "不保留设置" for it to take effect.
+uci -q set network.lan.ipaddr='192.168.10.1'
 uci -q commit network
 
 # Disable wireless by default (wired main router; AP is a separate Xiaomi BE6500)

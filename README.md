@@ -12,7 +12,7 @@
 
 ### 默认设置
 
-- LAN：192.168.6.1/24，DHCP 默认（客户端 192.168.6.100–249）
+- LAN：192.168.10.1/24，DHCP 默认（客户端 192.168.10.100–249）
 - 无线：默认关闭（两个射频均 disabled；开无线在 LuCI 里启用并设 SSID/密码）
 - root：无密码，首次进 LuCI 后立即设置
 - 时区：Asia/Shanghai（CST-8），NTP 为国内服务器
@@ -21,10 +21,10 @@
 ### 文件说明
 
 - `.github/workflows/build.yml`：GitHub Actions 工作流（仅手动触发）
-- `n60-pro.config`：编译配置（目标机型 + 软件包清单，94 个包，SHA256 前 16 位 `a6f87c4d7b3e580b`）
+- `n60-pro.config`：编译配置（目标机型 + 软件包清单，93 个包，SHA256 前 16 位 `a034d1d12a6599e5`）
 - `diy-part1.sh`：第三方源（passwall2、passwall_packages）+ AdGuardHome LuCI clone
 - `diy-part2.sh`：编译后处理（Rust 编译修复；NAS 菜单并入服务；mtwifi 生成默认禁用无线）
-- `files/etc/uci-defaults/99-n60pro-defaults`：首次启动设置（LAN 6.1、关无线、Argon、中文、时区）
+- `files/etc/uci-defaults/99-n60pro-defaults`：首次启动设置（LAN 10.1、关无线、Argon、中文、时区）
 
 ## 二、功能效果
 
@@ -96,3 +96,4 @@
 | 2026-11-19 02:11 | 标准版 #7 | 编成（94 包，文件浏览器已删；.bin 48,046,893 字节，SHA256 `1fdfe433…`） |
 | 2026-11-19 08:09 | 标准版 #7（未重编） | README 口径调整：删“未包含”与“当前构建”两节，历史记录只留修订记录；README 只说明当前版本 |
 | 2026-11-20 10:40 | 标准版 #7（未重编） | README 修正：上网管控删 accesscontrol，只留 banip（#7 manifest 414 行核对无此包） |
+| 2026-12-07 | 标准版 #8（未编） | LAN 改 10.1（推翻 11-18 留 6.1）；删 accesscontrol 死行（93 包，SHA256 `a034d1d1…`）；NAS 并入服务、无线默认关、USB 外置存储均已在库，待触发编译 |
