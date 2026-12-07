@@ -9,12 +9,23 @@
 
 # 2026-12-07: default LAN 192.168.10.1/24 (DECIDED 2026-12-07 user: IP改10.1;
 # overrides 2026-11-18 keep-6.1 decision. AP (Xiaomi BE6500) fixed 192.168.10.2 -- not set here.
-# DHCP range/lease stay at defaults (start 100, limit 150), so clients get
-# 192.168.10.100-249 with gateway 192.168.10.1.
-# This only applies on first boot of a fresh flash (script deletes itself);
-# it does not change the LAN of an already-running router. Flash with "不保留设置" for it to take effect.
+# 2026-12-07 21:57 用户反馈：刷 #8 后网关仍是 6.1，未变成 10.1。核查：build.yml 的
+# "Load custom configuration" 步确有 "[ -e files ] && mv files openwrt/files"，本脚本
+# 在镜像里；脚本本身写法也正确。未变成 10.1 最可能的原因：① 刷机时勾了“保留设置”，
+# 旧的 /etc/config/network（6.1）被恢复；② 电脑仍是 6.1 段静态 IP 或旧 DHCP 租约，
+# 看到的网关是电脑自己的旧配置，不是路由器的。加固：DHCP 范围显式写死，并写 logger，
+# 刷后可在系统日志里核对本脚本是否跑过（搜 n60pro-defaults）。
+# 本脚本只在全新刷机后首次启动跑一次，跑完自删；已在运行的路由器不会被它改 IP。
+# 要让它生效，须不保留设置刷机（U-Boot 恢复页直刷从不保留设置，最稳）；刷后电脑
+# 须改自动获取（DHCP）或固定 192.168.10.x，否则电脑仍走旧网关 6.1，连不上 10.1。
 uci -q set network.lan.ipaddr='192.168.10.1'
+uci -q set network.lan.netmask='255.255.255.0'
+uci -q set dhcp.lan.start='100'
+uci -q set dhcp.lan.limit='150'
+uci -q set dhcp.lan.leasetime='12h'
 uci -q commit network
+uci -q commit dhcp
+logger -t n60pro-defaults "LAN set to 192.168.10.1/24, DHCP 192.168.10.100-249"
 
 # IPv6（2026-12-07 用户定：需要使用 IPv6，优化）。
 # 组网：光猫桥接、N60 PPPoE 拨号，IPv4 是 CGNAT（100.64/10，无公网），IPv6 是
