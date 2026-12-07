@@ -56,7 +56,7 @@
 效果说明：
 
 - 定位：家庭网络中枢、上网管理控制中枢；不做 NAS 相关功能（硬盘休眠、磁盘管理已删，顶级 NAS 菜单随之消失；打印机共享用户定保留，菜单移到服务下）。
-- 简洁稳定：一功能只留一个实现（去广告只留 AdGuardHome、代理只留 sing-box、QoS 只留 eqos-mtk、DNS 分流只留 chinadns-ng），不加实验性插件；85 包。
+- 简洁稳定：一功能只留一个实现（去广告只留 AdGuardHome、代理只留 sing-box、QoS 只留 eqos-mtk、DNS 分流只留 chinadns-ng），不加实验性插件；92 包。
 - 去广告只留 AdGuardHome（DoH/DoT、查询日志、按客户端统计）。
 - AdGuardHome 的 LuCI（v1.8）由 diy-part1.sh 从上游 clone；该 LuCI 包自带 `/etc/init.d/AdGuardHome`，与本体包的 init 脚本并存，刷后核查只启用一个。
 - PassWall2 自动切换：负载均衡组（leastPing，设为默认节点）或主节点挂备用节点（auto_switch）；sing-box 自带 urltest 是另一条路。
@@ -96,6 +96,16 @@
 
 ## 四、配置调整变更历史
 
+### 标准版 #8 变更说明（2026-12-07，相对 #7）
+
+新增（+3 包，均为显式 pin 住已有底包）：odhcpd-ipv6only（LAN RA + DHCPv6 分 /64）、odhcp6c（WAN6 拿前缀委派）、luci-proto-ipv6；99 脚本新增 IPv6 一节（WAN6 DHCPv6 + reqprefix auto、LAN ip6assign 64、RA server + DHCPv6 server + ra_management 1）。
+
+删除（−4 包）：luci-app-accesscontrol（死行，24.10 编不出，#7 清单为 0）；hd-idle + 界面（NAS 硬盘休眠）；luci-app-diskman + 中文包（NAS 磁盘管理）。p910nd 打印机曾随 NAS 删，用户定保留，已加回。
+
+修改：LAN 6.1 改 10.1（DHCP 10.100–249，AP 拟 10.2，须不保留设置刷机）；diy-part2 NAS 菜单移动改分项判断（有哪项移哪项）；NAS 代理策略更正为走分流（国内直连、国外走代理，直连名单按 IP，加了后 Google 打不开）。
+
+包数 94→92，配置 SHA256 `eb109fa7…`。#8 .bin 大小待编成后核对，预计约 47.7MB（只删 4 包、没加新包），128MB 闪存不会超。
+
 ### 修订记录
 
 | 时间 | 版本 | 变更内容 |
@@ -108,4 +118,4 @@
 | 2026-11-19 02:11 | 标准版 #7 | 编成（94 包，文件浏览器已删；.bin 48,046,893 字节，SHA256 `1fdfe433…`） |
 | 2026-11-19 08:09 | 标准版 #7（未重编） | README 口径调整：删“未包含”与“当前构建”两节，历史记录只留修订记录；README 只说明当前版本 |
 | 2026-11-20 10:40 | 标准版 #7（未重编） | README 修正：上网管控删 accesscontrol，只留 banip（#7 manifest 414 行核对无此包） |
-| 2026-12-07 | 标准版 #8（未编） | LAN 改 10.1（推翻 11-18 留 6.1）；删 accesscontrol 死行（93 包）；定位改家庭网络中枢、不做 NAS：删 hd-idle/diskman 共 4 行，p910nd 用户定保留加回（89 包，SHA256 `a2869465…`），diy-part2 NAS 移动改分项判断（有哪项移哪项）；USB 外置只做 /overlay 扩容；中国大陆优化（chinadns-ng 分流、国内 NTP、IPTV）与安全隐私（防火墙默认拦截、UPnP 默认关）写入说明；IPv6 三项显式 pin 住 + 99 脚本加 IPv6 设置（92 包，SHA256 `eb109fa7…`），内网 NAS 针对性优化与 IPTV 说明写入，本地未推，待用户定稿后一次性推 |
+| 2026-12-07 | 标准版 #8（未编） | LAN 改 10.1（推翻 11-18 留 6.1）；删 accesscontrol 死行（93 包）；定位改家庭网络中枢、不做 NAS：删 hd-idle/diskman 共 4 行，p910nd 用户定保留加回（89 包，SHA256 `a2869465…`），diy-part2 NAS 移动改分项判断（有哪项移哪项）；USB 外置只做 /overlay 扩容；中国大陆优化（chinadns-ng 分流、国内 NTP、IPTV）与安全隐私（防火墙默认拦截、UPnP 默认关）写入说明；IPv6 三项显式 pin 住 + 99 脚本加 IPv6 设置（92 包，SHA256 `eb109fa7…`），内网 NAS 针对性优化与 IPTV 说明写入；已推（commit `7e0419f4`），编译运行 #8 进行中 |
