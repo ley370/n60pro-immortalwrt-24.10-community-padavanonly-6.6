@@ -21,9 +21,9 @@
 ### 文件说明
 
 - `.github/workflows/build.yml`：GitHub Actions 工作流（仅手动触发）
-- `n60-pro.config`：编译配置（目标机型 + 软件包清单，93 个包，SHA256 前 16 位 `a034d1d12a6599e5`）
+- `n60-pro.config`：编译配置（目标机型 + 软件包清单，85 个包，SHA256 前 16 位 `7e110310761e827e`）
 - `diy-part1.sh`：第三方源（passwall2、passwall_packages）+ AdGuardHome LuCI clone
-- `diy-part2.sh`：编译后处理（Rust 编译修复；NAS 菜单并入服务；mtwifi 生成默认禁用无线）
+- `diy-part2.sh`：编译后处理（Rust 编译修复；NAS 包已删则跳过菜单移动；mtwifi 生成默认禁用无线）
 - `files/etc/uci-defaults/99-n60pro-defaults`：首次启动设置（LAN 10.1、关无线、Argon、中文、时区）
 
 ## 二、功能效果
@@ -42,8 +42,8 @@
 | 唤醒 | WoL |
 | 硬件加速 | TurboACC-MTK + HNAT + WARP、BBR |
 | 无线 | mt_wifi + LuCI；默认关闭 |
-| USB 存储 | diskman、USB2/3、ext4/vfat/exfat/NTFS3/F2FS、hd-idle、parted |
-| USB 打印机 | p910nd（kmod-usb-printer），9100 端口共享 |
+| USB 存储 | USB2/3、ext4/vfat/exfat/NTFS3/F2FS、parted、e2fsprogs；只做 /overlay 扩容，不做文件共享 |
+| 中国大陆优化 | chinadns-ng 国内外分流、国内 NTP、时区 Asia/Shanghai、简体中文、igmpproxy + udpxy（IPTV 组播） |
 | 网页终端 | ttyd |
 | 自定义命令 | luci-app-commands |
 | 定时重启 | luci-app-autoreboot（默认不启用） |
@@ -53,11 +53,15 @@
 
 效果说明：
 
+- 定位：家庭网络中枢、上网管理控制中枢；不做 NAS 相关功能（硬盘休眠、磁盘管理、打印机共享已删，顶级 NAS 菜单随之消失）。
+- 简洁稳定：一功能只留一个实现（去广告只留 AdGuardHome、代理只留 sing-box、QoS 只留 eqos-mtk、DNS 分流只留 chinadns-ng），不加实验性插件；85 包。
 - 去广告只留 AdGuardHome（DoH/DoT、查询日志、按客户端统计）。
 - AdGuardHome 的 LuCI（v1.8）由 diy-part1.sh 从上游 clone；该 LuCI 包自带 `/etc/init.d/AdGuardHome`，与本体包的 init 脚本并存，刷后核查只启用一个。
 - PassWall2 自动切换：负载均衡组（leastPing，设为默认节点）或主节点挂备用节点（auto_switch）；sing-box 自带 urltest 是另一条路。
 - HNAT 硬件加速可能绕过 PassWall2 与 AdGuardHome，须实机验证。
 - QoS 只留 eqos-mtk（SQM 启用前须关 HNAT，等于放弃硬件加速）。
+- 中国大陆：chinadns-ng 做国内外 DNS 分流（国内走国内 DNS、国外走代理 DNS），NTP 用国内服务器，时区 Asia/Shanghai；IPTV 组播用 igmpproxy + udpxy；PassWall2 国内直连、国外走代理（分流规则在 LuCI 里配）。AdGuardHome 上游建议刷后改国内 DNS（阿里 223.5.5.5 / 腾讯 119.29.29.29），国外再走 DoH。
+- 安全隐私：防火墙默认 WAN→LAN 拦截，不对外开 LuCI/SSH；UPnP 已编入但默认不启用，用时在 LuCI 里手动开；AdGuardHome 拦截广告与追踪，banip 封禁恶意 IP；不做文件共享，攻击面随 NAS 删除而缩小。
 
 ## 三、使用方法
 
@@ -71,7 +75,7 @@
 
 1. 设管理员密码。
 2. 确认无线两个射频均为禁用。
-3. 服务菜单里应有“硬盘休眠”与“p910nd - 打印服务器”；不应再有顶级 NAS 菜单。
+3. 不应有顶级 NAS 菜单；服务菜单里也不应有“硬盘休眠”与“p910nd - 打印服务器”（已删）。
 4. AdGuardHome 只启用一个 init 脚本。
 5. PassWall2 自动切换在 LuCI 里配：负载均衡组（leastPing，设为默认节点）或给主节点挂备用节点开自动切换。
 6. 测 HNAT 是否绕过 PassWall2 与 AdGuardHome。
@@ -96,4 +100,4 @@
 | 2026-11-19 02:11 | 标准版 #7 | 编成（94 包，文件浏览器已删；.bin 48,046,893 字节，SHA256 `1fdfe433…`） |
 | 2026-11-19 08:09 | 标准版 #7（未重编） | README 口径调整：删“未包含”与“当前构建”两节，历史记录只留修订记录；README 只说明当前版本 |
 | 2026-11-20 10:40 | 标准版 #7（未重编） | README 修正：上网管控删 accesscontrol，只留 banip（#7 manifest 414 行核对无此包） |
-| 2026-12-07 | 标准版 #8（未编） | LAN 改 10.1（推翻 11-18 留 6.1）；删 accesscontrol 死行（93 包，SHA256 `a034d1d1…`）；NAS 并入服务、无线默认关、USB 外置存储均已在库，待触发编译 |
+| 2026-12-07 | 标准版 #8（未编） | LAN 改 10.1（推翻 11-18 留 6.1）；删 accesscontrol 死行（93 包）；定位改家庭网络中枢、不做 NAS：删 hd-idle/diskman/p910nd 共 8 行（85 包，SHA256 `7e110310…`），diy-part2 NAS 移动加存在性判断；USB 外置只做 /overlay 扩容；中国大陆优化（chinadns-ng 分流、国内 NTP、IPTV）与安全隐私（防火墙默认拦截、UPnP 默认关）写入说明，待触发编译 |
