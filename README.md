@@ -87,7 +87,7 @@
 5. PassWall2 自动切换在 LuCI 里配：负载均衡组（leastPing，设为默认节点）或给主节点挂备用节点开自动切换。
 6. 测 HNAT 是否绕过 PassWall2 与 AdGuardHome。
 7. IPv6：WAN6 拿到前缀委派，LAN 设备拿到 /64 地址，测 ping6 与 test-ipv6.com；NAS 拿到固定 IPv6（如配 DHCPv6 固定分配）。
-8. 内网 NAS：arpbind 给 NAS 固定 IP，PassWall2 直连名单加 NAS IP，WireGuard 连上后能访问 NAS，不做端口转发。
+8. 内网 NAS：arpbind 给 NAS 固定 IP；PassWall2 里 NAS 走分流（默认），不加直连名单（加了后该 IP 全部流量都不走代理，Google 等国外站会打不开）；WireGuard 连上后能访问 NAS，不做端口转发。
 9. IPTV：按运营商配好 VLAN/接口后，机顶盒能看直播，udpxy 单播转发正常。
 
 ### 注意事项
@@ -95,6 +95,7 @@
 - 128MB 闪存：sing-box 约 30MB、AdGuardHome 约 40MB，/overlay 余量有限；空间紧张时插 USB 3.0 U 盘扩容 /overlay（USB 驱动已编进固件）。
 - NTFS 靠内核 ntfs3；ntfs-3g 与之冲突，不得加回。
 - 每次重新运行都会拉取最新源码和软件包。
+- 不保留设置重刷会丢 U 盘 extroot 挂载点配置：盘里数据还在，刷完按原步骤（挂载点 /overlay、ext4）再加一次。
 
 ## 四、配置调整变更历史
 
@@ -110,6 +111,14 @@
 
 2026-12-07 21:57 补记（LAN 仍是 6.1 的原因与修复）：#8 刷后网关仍是 6.1。核查：build.yml 确有 `mv files openwrt/files`，99 脚本在镜像里；脚本写法也正确。最可能的原因：① 刷机时勾了“保留设置”，旧的 /etc/config/network（6.1）被恢复；② 电脑仍是 6.1 段静态 IP 或旧 DHCP 租约，看到的网关是电脑自己的旧配置。修复：99 脚本加固——LAN 掩码、DHCP 范围（100–249）与租期显式写死，并写 logger（刷后在系统日志搜 n60pro-defaults 可核对是否跑过）。本次重编为标准版 #9，包数不变（92 包）。重刷须不保留设置（U-Boot 恢复页直刷从不保留设置，最稳）；刷后电脑须改自动获取（DHCP）或固定 192.168.10.x，否则电脑仍走旧网关 6.1。
 
+### 标准版 #9 变更说明（2026-12-08，相对 #8）
+
+相对 #8 只改 99 启动脚本加固，不改配置与包清单：LAN 掩码、DHCP 范围（100–249）与租期（12 小时）显式写死，并写 logger；包数不变（92 包，配置 SHA256 `eb109fa7…`）。目的：让新刷的默认网关就是 10.1，不用再手动改。
+
+编成：运行 #9（run 47837187659），耗时 2h 18m 3s，Success，提交 `9129542`；产物 `ImmortalWrt-24.10-6.6-Padavanonly-N60Pro_netcore_n60-pro_202612080020`，87 MB ZIP，SHA256 `8de0c353b0572a1021c456461e6e6159584e9b9d4faa86e0fe0f329b1be85a86`。注意：只核到产物包的大小与 sha，未下载解压核对里面的 sysupgrade `.bin` 大小与包清单；下载后先核对 zip 的 sha256，再看解压出的 `.bin` 文件名（`immortalwrt-mediatek-filogic-netcore_n60-pro-squashfs-sysupgrade.bin`）与大小再刷。
+
+2026-12-08 用户定：这版暂不刷，留待后面使用（当前路由器 LuCI 里已手动改成 10.1 且能进、BBR 已选，不急）。刷时：先备份节点与 LuCI，走 U-Boot 恢复页直刷，不要勾“保留设置”；刷完在系统日志搜 n60pro-defaults 核对 99 脚本跑过，再核 LAN 10.1、DHCP 池与 IPv6；U 盘 extroot 挂载点配置会丢，盘里数据还在，刷完按原步骤再加一次。
+
 ### 修订记录
 
 | 时间 | 版本 | 变更内容 |
@@ -123,4 +132,4 @@
 | 2026-11-19 08:09 | 标准版 #7（未重编） | README 口径调整：删“未包含”与“当前构建”两节，历史记录只留修订记录；README 只说明当前版本 |
 | 2026-11-20 10:40 | 标准版 #7（未重编） | README 修正：上网管控删 accesscontrol，只留 banip（#7 manifest 414 行核对无此包） |
 | 2026-12-07 | 标准版 #8 | 编成（92 包，.bin 44,881KB，约 46MB；运行 #8，耗时 1h 11m 40s，Success）；LAN 改 10.1（推翻 11-18 留 6.1）；删 accesscontrol 死行；删 hd-idle/diskman，p910nd 保留；IPv6 三项显式 pin 住 + 99 脚本加 IPv6 设置；中国大陆优化与安全隐私写入说明；已推（commit `7e0419f4`） |
-| 2026-12-07 | 标准版 #9（未编） | 修复 LAN 仍是 6.1：99 脚本加固（LAN 掩码、DHCP 100–249、租期 12h 显式写死，加 logger 可核对是否跑过）；包数不变（92 包，配置 SHA256 `eb109fa7…`）；重刷须不保留设置，刷后电脑须改 DHCP 或固定 192.168.10.x |
+| 2026-12-08 | 标准版 #9 | 编成（运行 #9，耗时 2h 18m 3s，Success，提交 `9129542`；产物 87 MB ZIP，SHA256 `8de0c353…`；.bin 大小与包清单未下载核对）；99 脚本加固（LAN 掩码、DHCP 100–249、租期 12h 显式写死，加 logger），包数不变（92 包）；用户定暂不刷，留待后面使用 |
