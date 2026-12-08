@@ -74,7 +74,16 @@ jobs:
 
       - name: Load custom configuration
         run: |
-          [ -e files ] && mv files openwrt/files
+          # 2026-12-08 #10 修复：旧写法 `[ -e files ] && mv files openwrt/files` 在 openwrt/files 已存在时
+          # 把 files 整个移进其内，变成 openwrt/files/files/...，叠加后镜像里出现 /files/etc/...，
+          # 99 脚本不在 /etc/uci-defaults/ 下、首次启动不执行（#9 实测：脚本内容正确但路径为
+          # /files/etc/uci-defaults/99-n60pro-defaults；#8 刷后仍 6.1 同因）。
+          # 改用 cp -a 合并：目标已存在也不嵌套，源目录内容直接并入。
+          mkdir -p openwrt/files
+          [ -e files ] && cp -a files/. openwrt/files/
+          # 门禁：99 脚本必须在正确位置，且不得出现嵌套 files/files，否则直接失败，不出坏固件。
+          test -f openwrt/files/etc/uci-defaults/99-n60pro-defaults || { echo "ERROR: 99-n60pro-defaults missing in openwrt/files"; find openwrt/files -maxdepth 3 | head -30; exit 1; }
+          test ! -e openwrt/files/files || { echo "ERROR: nested openwrt/files/files detected"; exit 1; }
           [ -e $CONFIG_FILE ] && mv $CONFIG_FILE openwrt/.config
           chmod +x $DIY_P2_SH
           cd openwrt
