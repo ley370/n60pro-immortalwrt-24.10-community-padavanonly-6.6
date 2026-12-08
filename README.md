@@ -111,13 +111,19 @@
 
 2026-12-07 21:57 补记（LAN 仍是 6.1 的原因与修复）：#8 刷后网关仍是 6.1。核查：build.yml 确有 `mv files openwrt/files`，99 脚本在镜像里；脚本写法也正确。最可能的原因：① 刷机时勾了“保留设置”，旧的 /etc/config/network（6.1）被恢复；② 电脑仍是 6.1 段静态 IP 或旧 DHCP 租约，看到的网关是电脑自己的旧配置。修复：99 脚本加固——LAN 掩码、DHCP 范围（100–249）与租期显式写死，并写 logger（刷后在系统日志搜 n60pro-defaults 可核对是否跑过）。本次重编为标准版 #9，包数不变（92 包）。重刷须不保留设置（U-Boot 恢复页直刷从不保留设置，最稳）；刷后电脑须改自动获取（DHCP）或固定 192.168.10.x，否则电脑仍走旧网关 6.1。
 
+2026-12-08 更正（#9 实测推翻上段推测）：#9 产物下载解包实测，99 脚本内容正确（10.1、掩码、DHCP 100–249、12h、logger），但在镜像里的路径是 `/files/etc/uci-defaults/99-n60pro-defaults`，不在 `/etc/uci-defaults/` 下，首次启动根本不会执行。#8 刷后仍 6.1 的真正原因是这个，不是保留设置或电脑旧 IP。成因：build.yml 的 `mv files openwrt/files` 在 openwrt/files 已存在时把 files 整个移进其内，变成 openwrt/files/files/...，叠加后即镜像里的 `/files/...`。修复见 #10。
+
 ### 标准版 #9 变更说明（2026-12-08，相对 #8）
 
 相对 #8 只改 99 启动脚本加固，不改配置与包清单：LAN 掩码、DHCP 范围（100–249）与租期（12 小时）显式写死，并写 logger；包数不变（92 包，配置 SHA256 `eb109fa7…`）。目的：让新刷的默认网关就是 10.1，不用再手动改。
 
-编成：运行 #9（run 47837187659），耗时 2h 18m 3s，Success，提交 `9129542`；产物 `ImmortalWrt-24.10-6.6-Padavanonly-N60Pro_netcore_n60-pro_202612080020`，87 MB ZIP，SHA256 `8de0c353b0572a1021c456461e6e6159584e9b9d4faa86e0fe0f329b1be85a86`。注意：只核到产物包的大小与 sha，未下载解压核对里面的 sysupgrade `.bin` 大小与包清单；下载后先核对 zip 的 sha256，再看解压出的 `.bin` 文件名（`immortalwrt-mediatek-filogic-netcore_n60-pro-squashfs-sysupgrade.bin`）与大小再刷。
+编成：运行 #9（run 47837187659），耗时 2h 18m 3s，Success，提交 `9129542`；产物 `ImmortalWrt-24.10-6.6-Padavanonly-N60Pro_netcore_n60-pro_202612080020`，87 MB ZIP，SHA256 `8de0c353b0572a1021c456461e6e6159584e9b9d4faa86e0fe0f329b1be85a86`。2026-12-08 已下载解包核对：.bin 为 `immortalwrt-mediatek-filogic-netcore_n60-pro-squashfs-sysupgrade.bin`，45,957,933 字节，SHA256 `3176d659…`，与包内 sha256sums 一致；manifest 395 行（非 92，92 为源配置口径，产物直接数为 395 行、config.buildinfo 的 `CONFIG_PACKAGE_=y` 为 137 行）；p910nd、AdGuardHome、PassWall2、sing-box 均在位，accesscontrol/hd-idle/diskman 确认已删，IPv6 三项在位。但 99 脚本在镜像里放错位置（见 #8 补记的 12-08 更正），LAN 不会变 10.1，**这版别刷**。
 
 2026-12-08 用户定：这版暂不刷，留待后面使用（当前路由器 LuCI 里已手动改成 10.1 且能进、BBR 已选，不急）。刷时：先备份节点与 LuCI，走 U-Boot 恢复页直刷，不要勾“保留设置”；刷完在系统日志搜 n60pro-defaults 核对 99 脚本跑过，再核 LAN 10.1、DHCP 池与 IPv6；U 盘 extroot 挂载点配置会丢，盘里数据还在，刷完按原步骤再加一次。
+
+### 标准版 #10 变更说明（2026-12-08，相对 #9）
+
+只改 build.yml 的 `Load custom configuration` 一步，不改配置与包清单（92 包口径不变）：`mv files openwrt/files` 改为 `mkdir -p openwrt/files` + `cp -a files/. openwrt/files/` 合并，目标已存在也不嵌套；并加门禁——99 脚本必须在 `openwrt/files/etc/uci-defaults/99-n60pro-defaults`，且不得出现 `openwrt/files/files`，否则编译直接失败，不出坏固件。目的：让 99 脚本真正落到镜像的 `/etc/uci-defaults/` 下，新刷默认网关就是 10.1。编成后须先解包核对 99 脚本路径再刷。
 
 ### 修订记录
 
@@ -132,4 +138,5 @@
 | 2026-11-19 08:09 | 标准版 #7（未重编） | README 口径调整：删“未包含”与“当前构建”两节，历史记录只留修订记录；README 只说明当前版本 |
 | 2026-11-20 10:40 | 标准版 #7（未重编） | README 修正：上网管控删 accesscontrol，只留 banip（#7 manifest 414 行核对无此包） |
 | 2026-12-07 | 标准版 #8 | 编成（92 包，.bin 44,881KB，约 46MB；运行 #8，耗时 1h 11m 40s，Success）；LAN 改 10.1（推翻 11-18 留 6.1）；删 accesscontrol 死行；删 hd-idle/diskman，p910nd 保留；IPv6 三项显式 pin 住 + 99 脚本加 IPv6 设置；中国大陆优化与安全隐私写入说明；已推（commit `7e0419f4`） |
-| 2026-12-08 | 标准版 #9 | 编成（运行 #9，耗时 2h 18m 3s，Success，提交 `9129542`；产物 87 MB ZIP，SHA256 `8de0c353…`；.bin 大小与包清单未下载核对）；99 脚本加固（LAN 掩码、DHCP 100–249、租期 12h 显式写死，加 logger），包数不变（92 包）；用户定暂不刷，留待后面使用 |
+| 2026-12-08 | 标准版 #9 | 编成（运行 #9，耗时 2h 18m 3s，Success，提交 `9129542`；产物 87 MB ZIP，SHA256 `8de0c353…`；.bin 45,957,933 字节，SHA256 `3176d659…`，已下载解包核对）；99 脚本加固（LAN 掩码、DHCP 100–249、租期 12h 显式写死，加 logger），包数不变（92 包）；**实测 99 脚本在镜像里放错位置（/files/...），LAN 不会变 10.1，别刷**；用户定暂不刷，留待后面使用 |
+| 2026-12-08 | 标准版 #10（待编） | 只改 build.yml：`mv files openwrt/files` 改为 `cp -a files/. openwrt/files/` 合并 + 99 脚本位置门禁，修 99 脚本放错位置的问题；配置与包清单不变 |
