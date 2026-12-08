@@ -125,7 +125,7 @@
 
 只改 build.yml 的 `Load custom configuration` 一步，不改配置与包清单（92 包口径不变）：`mv files openwrt/files` 改为 `mkdir -p openwrt/files` + `cp -a files/. openwrt/files/` 合并，目标已存在也不嵌套；并加门禁——99 脚本必须在 `openwrt/files/etc/uci-defaults/99-n60pro-defaults`，且不得出现 `openwrt/files/files`，否则编译直接失败，不出坏固件。目的：让 99 脚本真正落到镜像的 `/etc/uci-defaults/` 下，新刷默认网关就是 10.1。编成后须先解包核对 99 脚本路径再刷。
 
-编成：运行 #10（run 47970414434），2026-12-08 10:23 手动触发，耗时 51m 49s，Success，提交 `84d4d03`；产物 `ImmortalWrt-24.10-6.6-Padavanonly-N60Pro_netcore_n60-pro_202612081115`，87 MB，SHA256 `0a1780dd2efbba3b08a61d17684bd7d98c7bd520af169243025a4f7c72725c33`。99 脚本位置待解包核对（编成后须先核对再刷）。
+编成：运行 #10（run 47970414434），2026-12-08 10:23 手动触发，耗时 51m 49s，Success，提交 `84d4d03`；产物 `ImmortalWrt-24.10-6.6-Padavanonly-N60Pro_netcore_n60-pro_202612081115`，87 MB，SHA256 `0a1780dd2efbba3b08a61d17684bd7d98c7bd520af169243025a4f7c72725c33`。99 脚本位置已解包核对通过（2026-12-08 13:31：99 脚本在镜像里正确位置 /etc/uci-defaults/99-n60pro-defaults，内容正确，rootfs 无顶层 /files 目录；可以刷）。
 
 ### 修订记录
 
@@ -141,5 +141,5 @@
 | 2026-11-20 10:40 | 标准版 #7（未重编） | README 修正：上网管控删 accesscontrol，只留 banip（#7 manifest 414 行核对无此包） |
 | 2026-12-07 | 标准版 #8 | 编成（92 包，.bin 44,881KB，约 46MB；运行 #8，耗时 1h 11m 40s，Success）；LAN 改 10.1（推翻 11-18 留 6.1）；删 accesscontrol 死行；删 hd-idle/diskman，p910nd 保留；IPv6 三项显式 pin 住 + 99 脚本加 IPv6 设置；中国大陆优化与安全隐私写入说明；已推（commit `7e0419f4`） |
 | 2026-12-08 | 标准版 #9 | 编成（运行 #9，耗时 2h 18m 3s，Success，提交 `9129542`；产物 87 MB ZIP，SHA256 `8de0c353…`；.bin 45,957,933 字节，SHA256 `3176d659…`，已下载解包核对）；99 脚本加固（LAN 掩码、DHCP 100–249、租期 12h 显式写死，加 logger），包数不变（92 包）；**实测 99 脚本在镜像里放错位置（/files/...），LAN 不会变 10.1，别刷**；2026-12-08 10:25 用户定只删 #9：运行记录与产物已删（运行页与产物页均 404），本地 ZIP 已删；此版已不存在，别刷 |
-| 2026-12-08 | 标准版 #10 | 编成（运行 #10，耗时 51m 49s，Success，提交 `84d4d03`；产物 87 MB，SHA256 `0a1780dd…`；99 脚本位置待解包核对）；只改 build.yml：`mv files openwrt/files` 改为 `cp -a files/. openwrt/files/` 合并 + 99 脚本位置门禁，修 99 脚本放错位置的问题；配置与包清单不变 |
+| 2026-12-08 | 标准版 #10 | 编成（运行 #10，耗时 51m 49s，Success，提交 `84d4d03`；产物 87 MB，SHA256 `0a1780dd…`；99 脚本位置已解包核对通过，可以刷）；只改 build.yml：`mv files openwrt/files` 改为 `cp -a files/. openwrt/files/` 合并 + 99 脚本位置门禁，修 99 脚本放错位置的问题；配置与包清单不变 |
 | 2026-12-08 | 标准版 #10（未重编） | build.yml 加定时检查：每周日 03:00 比对上游 HEAD，有更新才编（commit `3a7117c`）；手动触发永远编；编成后自动记录上游 sha 到 `last-built-upstream-sha.txt`；上游最后一次提交为 2026-07-23（`ec9ef10e…`），已四个多月未动，定时检查大概率跳过 |
