@@ -10,10 +10,15 @@ on:
         type: choice
         options:
           - openwrt-24.10-6.6
+  schedule:
+    # 每周日 03:00（北京时间）检查上游：有更新才编，无更新则跳过。
+    # 用 UTC 写：每周六 19:00 UTC = 每周日 03:00 CST。
+    - cron: '0 19 * * 6'
 
 env:
   REPO_URL: https://github.com/padavanonly/immortalwrt-mt798x-6.6
-  REPO_BRANCH: ${{ inputs.branch }}
+  # 定时触发时 inputs.branch 为空，须带默认值，否则 git clone -b 会失败。
+  REPO_BRANCH: ${{ inputs.branch || 'openwrt-24.10-6.6' }}
   CONFIG_FILE: n60-pro.config
   DIY_P1_SH: diy-part1.sh
   DIY_P2_SH: diy-part2.sh
@@ -21,8 +26,46 @@ env:
   TZ: Asia/Shanghai
 
 jobs:
-  build:
+  # 上游检查：比对 padavanonly 分支 HEAD 与库内 last-built-upstream-sha.txt。
+  # 手动触发永远编；定时触发只在上游有更新时编；无更新时 build 任务直接跳过。
+  check:
     runs-on: ubuntu-22.04
+    outputs:
+      changed: ${{ steps.check.outputs.changed }}
+      upstream_sha: ${{ steps.check.outputs.sha }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Check upstream
+        id: check
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "changed=true" >> $GITHUB_OUTPUT
+            echo "sha=" >> $GITHUB_OUTPUT
+            echo "Manual trigger: always build."
+            exit 0
+          fi
+          CURRENT=$(git ls-remote "$REPO_URL" "refs/heads/$REPO_BRANCH" | cut -f1)
+          LAST=$(cat last-built-upstream-sha.txt 2>/dev/null | tr -d ' \n\r' || true)
+          echo "sha=$CURRENT" >> $GITHUB_OUTPUT
+          echo "upstream HEAD: $CURRENT"
+          echo "last built:    ${LAST:-<none>}"
+          if [ -z "$CURRENT" ]; then echo "ERROR: ls-remote returned empty"; exit 1; fi
+          if [ "$CURRENT" != "$LAST" ]; then
+            echo "changed=true" >> $GITHUB_OUTPUT
+            echo "Upstream updated: build."
+          else
+            echo "changed=false" >> $GITHUB_OUTPUT
+            echo "Upstream unchanged: skip."
+          fi
+
+  build:
+    needs: check
+    if: needs.check.outputs.changed == 'true'
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v5 # v14: Node 24 (v4 was Node 20, deprecated)
@@ -122,3 +165,19 @@ jobs:
         with:
           name: ImmortalWrt-24.10-6.6-Padavanonly-N60Pro${{ env.DEVICE_NAME }}${{ env.FILE_DATE }}
           path: openwrt/bin/targets/mediatek/filogic/
+
+      # 记录本次编进的上游提交，供下次定时检查比对。只写一个 sha 文件，不动其他文件。
+      # 此步失败不影响本次构建（continue-on-error）：最坏情况是下次检查多编一次。
+      - name: Record upstream sha
+        if: steps.compile.outputs.status == 'success'
+        continue-on-error: true
+        run: |
+          SHA=$(git -C openwrt rev-parse HEAD)
+          echo "$SHA" > last-built-upstream-sha.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add last-built-upstream-sha.txt
+          git diff --cached --quiet && { echo "sha unchanged, nothing to commit"; exit 0; }
+          git commit -m "记录已编上游：$SHA"
+          git pull --rebase || true
+          git push || echo "WARNING: push of sha file failed (next check will rebuild once)"
