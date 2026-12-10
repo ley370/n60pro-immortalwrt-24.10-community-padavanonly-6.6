@@ -64,8 +64,8 @@
 - QoS 只留 eqos-mtk（SQM 启用前须关 HNAT，等于放弃硬件加速）。
 - 中国大陆：chinadns-ng 做国内外 DNS 分流（国内走国内 DNS、国外走代理 DNS），NTP 用国内服务器，时区 Asia/Shanghai；IPTV 组播用 igmpproxy + udpxy；PassWall2 国内直连、国外走代理（分流规则在 LuCI 里配）。AdGuardHome 上游建议刷后改国内 DNS（阿里 223.5.5.5 / 腾讯 119.29.29.29），国外再走 DoH。
 - 安全隐私：防火墙默认 WAN→LAN 拦截，不对外开 LuCI/SSH；UPnP 已编入但默认不启用，用时在 LuCI 里手动开；AdGuardHome 拦截广告与追踪，banip 封禁恶意 IP；不做文件共享，攻击面随 NAS 删除而缩小。
-- IPv6：IPv4 是 CGNAT（无公网），IPv6 是 Native 公网；WAN6 用 DHCPv6 拿前缀委派，LAN 用 RA + DHCPv6 分 /64，防火墙默认拦 IPv6 入站；三项 IPv6 包已在配置里显式 pin 住（#7 清单已在位，防依赖变化被丢）。
-- 内网 NAS（飞牛，独立设备，与路由器 USB 存储无关）：路由器侧不做 NAS 文件共享，但给 NAS 做针对性优化——arpbind 给 NAS 固定 IP；PassWall2 里 NAS 走分流（默认）：国内直连、国外（如 Google）走代理；不给 NAS 做任何端口转发，外网访问只走 WireGuard + DDNS；WoL 可远程唤醒 NAS；nlbwmon 看 NAS 流量。注意：只有 NAS 某项国内服务被代理干扰时，才把 NAS IP 加直连名单——加了后该 IP 全部流量都不走代理，Google 等国外站会打不开。NAS 固定 IP 与分流规则刷后在 LuCI 里配（NAS 内网 IP 由用户定）。
+- IPv6：WAN6 用 DHCPv6 拿前缀委派，LAN 用 RA + DHCPv6 分 /64，防火墙默认拦 IPv6 入站；三项 IPv6 包已在配置里显式 pin 住（#7 清单已在位，防依赖变化被丢）。
+- 内网设备：arpbind 可给局域网设备固定 IP；PassWall2 支持按 IP 分流（国内直连、国外走代理）；WoL 可远程唤醒局域网设备；nlbwmon 可看设备流量；不给局域网设备做任何端口转发，外网访问只走 WireGuard + DDNS。注意：只有某项国内服务被代理干扰时，才把该 IP 加直连名单——加了后该 IP 全部流量都不走代理，国外站会打不开。固定 IP 与分流规则刷后在 LuCI 里配。
 - IPTV：igmpproxy + udpxy 已编入；刷后按运营商配 VLAN/接口（电信/联通/移动的 IPTV VLAN 各地不同，须按光猫与当地口径配），再设 igmpproxy 上行/下行与 udpxy 端口。
 
 ## 三、使用方法
@@ -86,8 +86,8 @@
 4. AdGuardHome 只启用一个 init 脚本。
 5. PassWall2 自动切换在 LuCI 里配：负载均衡组（leastPing，设为默认节点）或给主节点挂备用节点开自动切换。
 6. 测 HNAT 是否绕过 PassWall2 与 AdGuardHome。
-7. IPv6：WAN6 拿到前缀委派，LAN 设备拿到 /64 地址，测 ping6 与 test-ipv6.com；NAS 拿到固定 IPv6（如配 DHCPv6 固定分配）。
-8. 内网 NAS：arpbind 给 NAS 固定 IP；PassWall2 里 NAS 走分流（默认），不加直连名单（加了后该 IP 全部流量都不走代理，Google 等国外站会打不开）；WireGuard 连上后能访问 NAS，不做端口转发。
+7. IPv6：WAN6 拿到前缀委派，LAN 设备拿到 /64 地址，测 ping6 与 test-ipv6.com。
+8. 内网设备：arpbind 可给局域网设备固定 IP；PassWall2 支持按 IP 分流（默认），不加直连名单（加了后该 IP 全部流量都不走代理，国外站会打不开）；WireGuard 连上后能访问局域网设备，不做端口转发。
 9. IPTV：按运营商配好 VLAN/接口后，机顶盒能看直播，udpxy 单播转发正常。
 
 ### 注意事项
@@ -105,7 +105,7 @@
 
 删除（−4 包）：luci-app-accesscontrol（死行，24.10 编不出，#7 清单为 0）；hd-idle + 界面（NAS 硬盘休眠）；luci-app-diskman + 中文包（NAS 磁盘管理）。p910nd 打印机曾随 NAS 删，用户定保留，已加回。
 
-修改：LAN 6.1 改 10.1（DHCP 10.100–249，AP 拟 10.2，须不保留设置刷机）；diy-part2 NAS 菜单移动改分项判断（有哪项移哪项）；NAS 代理策略更正为走分流（国内直连、国外走代理，直连名单按 IP，加了后 Google 打不开）。
+修改：LAN 6.1 改 10.1（DHCP 10.100–249，须不保留设置刷机）；diy-part2 NAS 菜单移动改分项判断（有哪项移哪项）；NAS 代理策略更正为走分流（国内直连、国外走代理，直连名单按 IP，加了后 Google 打不开）。
 
 包数 94→92，配置 SHA256 `eb109fa7…`。#8 .bin 已编成：44,881KB（约 46MB），小于 #7 的 48MB，128MB 闪存不会超。
 
