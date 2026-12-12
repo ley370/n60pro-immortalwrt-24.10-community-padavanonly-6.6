@@ -49,7 +49,8 @@
 | 网页终端 | ttyd |
 | 自定义命令 | luci-app-commands |
 | 定时重启 | luci-app-autoreboot（默认不启用） |
-| 断网自愈 | watchcat |
+| 断网自愈 | watchcat（ping 223.5.5.5 / 119.29.29.29，6h） |
+| 通用优化 | nlbwmon 缓冲与 sysctl rmem/wmem 上限 10485760；UDP conntrack 超时 30/60 |
 | 固定 IP | arpbind |
 | 升级 | opkg 界面 |
 
@@ -146,3 +147,5 @@
 | 2026-12-11 | 标准版 #10（未重编） | 99 脚本加 swap 自启（/overlay/swapfile 存在时首次启动 swapon 并写 rc.local 持久化；随下次编译生效） |
 | 2026-12-11 | 标准版 #10（未重编） | 删 luci-app-attendedsysupgrade（92→91 包；ASU 只编官方原版，误点会刷掉定制，定制更新只走 GitHub 编译） |
 | 2026-12-11 | 标准版 #10（未重编） | DHCP 租期 12 小时改 7 天（用户定；99 脚本 + README 同步；随下次编译生效） |
+| 2026-12-12 | 标准版 #10（未重编） | 通用优化进固件：sysctl rmem/wmem 上限 10485760 + UDP conntrack 超时 30/60（files/etc/sysctl.conf）、99 脚本预置 nlbwmon 缓冲 10485760 与 watchcat 国内双目标（223.5.5.5 / 119.29.29.29，6h）；build.yml 加门禁；均已实机验收，随下次编译生效 |
+| 2026-12-12 | 未重编 | 日志保留：系统日志环形 512KB + 落盘轮转（30 天）、内核 dmesg 增量归档（30 天/512MB 上限）；归档带 extroot 守卫，未扩容不写内置闪存；实机验收，随下次编译生效 |
