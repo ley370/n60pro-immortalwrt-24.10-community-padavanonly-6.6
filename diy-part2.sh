@@ -1,7 +1,7 @@
 #!/bin/bash
 # diy-part2.sh - post-config tweaks (runs inside openwrt/ after .config is loaded)
 # Wireless-off + Argon default theme + Chinese UI are set by
-# files/etc/uci-defaults/99-n60pro-defaults on first boot.
+# files/etc/uci-defaults/99-n60pro-defaults-20261214 on first boot.
 #
 # Rust host build fix (2026-11-15, build #2 failed on this):
 # The host rustc (1.96.0) tries to download a prebuilt LLVM from Rust CI

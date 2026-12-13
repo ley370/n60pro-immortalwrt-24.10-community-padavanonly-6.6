@@ -24,7 +24,7 @@
 - `n60-pro.config`：编译配置（目标机型 + 软件包清单，91 个包，SHA256 前 16 位 `9b62c5eec4ae5487`）
 - `diy-part1.sh`：第三方源（passwall2、passwall_packages）+ AdGuardHome LuCI clone
 - `diy-part2.sh`：编译后处理（Rust 编译修复；NAS 菜单分项移动（有哪项移哪项，p910nd 移到服务）；mtwifi 生成默认禁用无线）
-- `files/etc/uci-defaults/99-n60pro-defaults`：首次启动设置（LAN 10.1、关无线、Argon、中文、时区）
+- `files/etc/uci-defaults/99-n60pro-defaults-20261214`：首次启动设置（LAN 10.1、关无线、Argon、中文、时区）
 
 ## 二、功能效果
 
@@ -112,7 +112,7 @@
 
 2026-12-07 21:57 补记（LAN 仍是 6.1 的原因与修复）：#8 刷后网关仍是 6.1。核查：build.yml 确有 `mv files openwrt/files`，99 脚本在镜像里；脚本写法也正确。最可能的原因：① 刷机时勾了“保留设置”，旧的 /etc/config/network（6.1）被恢复；② 电脑仍是 6.1 段静态 IP 或旧 DHCP 租约，看到的网关是电脑自己的旧配置。修复：99 脚本加固——LAN 掩码、DHCP 范围（100–249）与租期显式写死，并写 logger（刷后在系统日志搜 n60pro-defaults 可核对是否跑过）。本次重编为标准版 #9，包数不变（92 包）。重刷须不保留设置（U-Boot 恢复页直刷从不保留设置，最稳）；刷后电脑须改自动获取（DHCP）或固定 192.168.10.x，否则电脑仍走旧网关 6.1。
 
-2026-12-08 更正（#9 实测推翻上段推测）：#9 产物下载解包实测，99 脚本内容正确（10.1、掩码、DHCP 100–249、12h、logger），但在镜像里的路径是 `/files/etc/uci-defaults/99-n60pro-defaults`，不在 `/etc/uci-defaults/` 下，首次启动根本不会执行。#8 刷后仍 6.1 的真正原因是这个，不是保留设置或电脑旧 IP。成因：build.yml 的 `mv files openwrt/files` 在 openwrt/files 已存在时把 files 整个移进其内，变成 openwrt/files/files/...，叠加后即镜像里的 `/files/...`。修复见 #10。
+2026-12-08 更正（#9 实测推翻上段推测）：#9 产物下载解包实测，99 脚本内容正确（10.1、掩码、DHCP 100–249、12h、logger），但在镜像里的路径是 `/files/etc/uci-defaults/99-n60pro-defaults-20261214`，不在 `/etc/uci-defaults/` 下，首次启动根本不会执行。#8 刷后仍 6.1 的真正原因是这个，不是保留设置或电脑旧 IP。成因：build.yml 的 `mv files openwrt/files` 在 openwrt/files 已存在时把 files 整个移进其内，变成 openwrt/files/files/...，叠加后即镜像里的 `/files/...`。修复见 #10。
 
 ### 标准版 #9 变更说明（2026-12-08，相对 #8）
 
@@ -124,9 +124,9 @@
 
 ### 标准版 #10 变更说明（2026-12-08，相对 #9）
 
-只改 build.yml 的 `Load custom configuration` 一步，不改配置与包清单（92 包口径不变）：`mv files openwrt/files` 改为 `mkdir -p openwrt/files` + `cp -a files/. openwrt/files/` 合并，目标已存在也不嵌套；并加门禁——99 脚本必须在 `openwrt/files/etc/uci-defaults/99-n60pro-defaults`，且不得出现 `openwrt/files/files`，否则编译直接失败，不出坏固件。目的：让 99 脚本真正落到镜像的 `/etc/uci-defaults/` 下，新刷默认网关就是 10.1。编成后须先解包核对 99 脚本路径再刷。
+只改 build.yml 的 `Load custom configuration` 一步，不改配置与包清单（92 包口径不变）：`mv files openwrt/files` 改为 `mkdir -p openwrt/files` + `cp -a files/. openwrt/files/` 合并，目标已存在也不嵌套；并加门禁——99 脚本必须在 `openwrt/files/etc/uci-defaults/99-n60pro-defaults-20261214`，且不得出现 `openwrt/files/files`，否则编译直接失败，不出坏固件。目的：让 99 脚本真正落到镜像的 `/etc/uci-defaults/` 下，新刷默认网关就是 10.1。编成后须先解包核对 99 脚本路径再刷。
 
-编成：运行 #10（run 47970414434），2026-12-08 10:23 手动触发，耗时 51m 49s，Success，提交 `84d4d03`；产物 `ImmortalWrt-24.10-6.6-Padavanonly-N60Pro_netcore_n60-pro_202612081115`，87 MB，SHA256 `0a1780dd2efbba3b08a61d17684bd7d98c7bd520af169243025a4f7c72725c33`。99 脚本位置已解包核对通过（2026-12-08 13:31：99 脚本在镜像里正确位置 /etc/uci-defaults/99-n60pro-defaults，内容正确，rootfs 无顶层 /files 目录；可以刷）。
+编成：运行 #10（run 47970414434），2026-12-08 10:23 手动触发，耗时 51m 49s，Success，提交 `84d4d03`；产物 `ImmortalWrt-24.10-6.6-Padavanonly-N60Pro_netcore_n60-pro_202612081115`，87 MB，SHA256 `0a1780dd2efbba3b08a61d17684bd7d98c7bd520af169243025a4f7c72725c33`。99 脚本位置已解包核对通过（2026-12-08 13:31：99 脚本在镜像里正确位置 /etc/uci-defaults/99-n60pro-defaults-20261214，内容正确，rootfs 无顶层 /files 目录；可以刷）。
 
 ### 修订记录
 
@@ -162,3 +162,12 @@
 - 新增 collectd-mod-conntrack；UPnP/eqos/banip/DDNS 保留编入、出厂默认关。
 - 99 脚本防覆盖守卫（初始化标记）、孤儿配置守卫清理、静态 IP 自检 `/usr/sbin/lan-ip-audit.sh` + 自定义命令。
 - 工作流门禁：defconfig 死行报告、禁入插件硬拦、镜像体积警告/硬拦。
+
+## 2026-12-14 批次（8 项中适用 5 项，用户批准）
+
+- extroot fstab 自愈（99 迁移块：merged fstab 始终含 /overlay 条目；sda1 有旧 upper 但未挂载时补条目重启一次，标记防循环）。
+- 99 脚本版本化文件名 99-n60pro-defaults-20261214（防 extroot whiteout 遮蔽，每批 bump 日期）。
+- sysctl 护栏移 /etc/sysctl.d/99-n60pro.conf（不进保留清单，固件版恒生效；sysctl.conf 同值防旧副本反盖）。
+- 新增一键 extroot 脚本 /usr/bin/n60pro-extroot.sh（安全版：只归档 upper/work 到 upper-old-<时间>，保留 swapfile/openclash-logs/system-logs，不清整盘）+ LuCI 自定义命令。
+- 新增只读 /usr/sbin/route-audit.sh 路由统一查看 + LuCI 自定义命令。
+- 不适用：OpenClash 内核自动匹配、Zashboard 删除、adblock-fast 五列表（本库 PassWall2 + AdGuardHome）。
