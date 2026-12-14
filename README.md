@@ -171,3 +171,16 @@
 - 新增一键 extroot 脚本 /usr/bin/n60pro-extroot.sh（安全版：只归档 upper/work 到 upper-old-<时间>，保留 swapfile/openclash-logs/system-logs，不清整盘）+ LuCI 自定义命令。
 - 新增只读 /usr/sbin/route-audit.sh 路由统一查看 + LuCI 自定义命令。
 - 不适用：OpenClash 内核自动匹配、Zashboard 删除、adblock-fast 五列表（本库 PassWall2 + AdGuardHome）。
+
+## 刷机前检查清单（2026-12-14 run #22 事故后新增）
+
+保留设置刷机时 sysupgrade 先把配置备份打包进 tmpfs，备份包 + 固件包必须小于 tmp 空闲，否则静默失败（卡在 Saving config files、不重启）。刷前 SSH 查：
+
+```sh
+df -h /tmp; du -sh /overlay/upper/etc/openclash/* 2>/dev/null | sort -h | tail -5
+```
+
+- upper 里不要留内核备份（meta-backup 等大文件），固件迁移块会自动清理已知残留（zashboard、meta-backup），但新产生的大文件靠刷前自查。
+- tmp 空闲不足时先删 /tmp 残留文件（如旧 sysupgrade.tgz），或停 OpenClash 腾内存。
+- LuCI 刷写无反应且未重启时，查 `logread | grep upgrade` 是否停在 Saving config files；清理后可用 SSH `sysupgrade -v /tmp/firmware.bin` 带日志重刷。
+- 刷后验收：extroot 挂载、内核版本、enable/config_path、面板、插件日志页、route-audit、bt-bypass 规则计数。
